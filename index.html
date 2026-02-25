@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinguaPaw — Vocabulary Quiz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'sans-serif'],
+            body: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            lime: { 400: '#a3e635', 500: '#84cc16', 600: '#65a30d' },
+            owl: '#58CC02',
+            owlDark: '#46a302',
+            coral: '#FF6B6B',
+            coralDark: '#e05555',
+            sky: '#1CB0F6',
+            skyDark: '#0e8fd0',
+            gold: '#FFC800',
+            goldDark: '#e0b000',
+            petal: '#FF9EBC',
+            grape: '#CE82FF',
+            midnight: '#1a1a2e',
+            slate: '#2d2d44',
+          },
+          keyframes: {
+            popIn: {
+              '0%': { transform: 'scale(0.8)', opacity: '0' },
+              '50%': { transform: 'scale(1.05)' },
+              '100%': { transform: 'scale(1)', opacity: '1' },
+            },
+            slideUp: {
+              '0%': { transform: 'translateY(30px)', opacity: '0' },
+              '100%': { transform: 'translateY(0)', opacity: '1' },
+            },
+            shake: {
+              '0%, 100%': { transform: 'translateX(0)' },
+              '20%': { transform: 'translateX(-8px)' },
+              '40%': { transform: 'translateX(8px)' },
+              '60%': { transform: 'translateX(-5px)' },
+              '80%': { transform: 'translateX(5px)' },
+            },
+            pulse: {
+              '0%, 100%': { transform: 'scale(1)' },
+              '50%': { transform: 'scale(1.08)' },
+            },
+            confetti: {
+              '0%': { transform: 'translateY(0) rotate(0deg)', opacity: '1' },
+              '100%': { transform: 'translateY(-200px) rotate(720deg)', opacity: '0' },
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-10px)' },
+            },
+            bounceIn: {
+              '0%': { transform: 'scale(0)', opacity: '0' },
+              '60%': { transform: 'scale(1.15)' },
+              '100%': { transform: 'scale(1)', opacity: '1' },
+            },
+          },
+          animation: {
+            popIn: 'popIn 0.4s ease-out forwards',
+            slideUp: 'slideUp 0.5s ease-out forwards',
+            shake: 'shake 0.5s ease-in-out',
+            pulse: 'pulse 0.3s ease-in-out',
+            confetti: 'confetti 1.5s ease-out forwards',
+            float: 'float 3s ease-in-out infinite',
+            bounceIn: 'bounceIn 0.6s ease-out forwards',
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: #1a1a2e;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .btn-3d {
+      position: relative;
+      transition: all 0.15s ease;
+    }
+    .btn-3d::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      right: 0;
+      height: 100%;
+      border-radius: inherit;
+      z-index: -1;
+    }
+    .btn-3d:active {
+      transform: translateY(3px);
+    }
+    .btn-3d:active::after {
+      bottom: -1px;
+    }
+    .btn-owl::after { background: #46a302; }
+    .btn-coral::after { background: #c04444; }
+    .btn-sky::after { background: #0e8fd0; }
+    .btn-gold::after { background: #c09800; }
+    .btn-grape::after { background: #9e52d0; }
+
+    .glass {
+      background: rgba(45, 45, 68, 0.6);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.15;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .stagger-1 { animation-delay: 0.05s; }
+    .stagger-2 { animation-delay: 0.1s; }
+    .stagger-3 { animation-delay: 0.15s; }
+    .stagger-4 { animation-delay: 0.2s; }
+    .stagger-5 { animation-delay: 0.25s; }
+
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-slow { animation: spin-slow 20s linear infinite; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, useMemo } = React;
+
+    // ─── VOCABULARY DATABASE ───
+    const VOCAB = {
+      Spanish: [
+        { word: "gato", answer: "cat" }, { word: "perro", answer: "dog" },
+        { word: "casa", answer: "house" }, { word: "agua", answer: "water" },
+        { word: "fuego", answer: "fire" }, { word: "libro", answer: "book" },
+        { word: "mesa", answer: "table" }, { word: "silla", answer: "chair" },
+        { word: "sol", answer: "sun" }, { word: "luna", answer: "moon" },
+        { word: "árbol", answer: "tree" }, { word: "flor", answer: "flower" },
+        { word: "tiempo", answer: "time" }, { word: "amigo", answer: "friend" },
+        { word: "comida", answer: "food" }, { word: "calle", answer: "street" },
+        { word: "ciudad", answer: "city" }, { word: "montaña", answer: "mountain" },
+        { word: "río", answer: "river" }, { word: "playa", answer: "beach" },
+        { word: "cielo", answer: "sky" }, { word: "estrella", answer: "star" },
+        { word: "corazón", answer: "heart" }, { word: "mano", answer: "hand" },
+        { word: "ojo", answer: "eye" }, { word: "noche", answer: "night" },
+        { word: "día", answer: "day" }, { word: "puerta", answer: "door" },
+        { word: "ventana", answer: "window" }, { word: "camino", answer: "path" },
+        { word: "luz", answer: "light" }, { word: "sombra", answer: "shadow" },
+        { word: "piedra", answer: "stone" }, { word: "hierro", answer: "iron" },
+        { word: "sangre", answer: "blood" }, { word: "pan", answer: "bread" },
+        { word: "leche", answer: "milk" }, { word: "pez", answer: "fish" },
+        { word: "pájaro", answer: "bird" }, { word: "lobo", answer: "wolf" },
+      ],
+      German: [
+        { word: "Katze", answer: "cat" }, { word: "Hund", answer: "dog" },
+        { word: "Haus", answer: "house" }, { word: "Wasser", answer: "water" },
+        { word: "Feuer", answer: "fire" }, { word: "Buch", answer: "book" },
+        { word: "Tisch", answer: "table" }, { word: "Stuhl", answer: "chair" },
+        { word: "Sonne", answer: "sun" }, { word: "Mond", answer: "moon" },
+        { word: "Baum", answer: "tree" }, { word: "Blume", answer: "flower" },
+        { word: "Zeit", answer: "time" }, { word: "Freund", answer: "friend" },
+        { word: "Essen", answer: "food" }, { word: "Straße", answer: "street" },
+        { word: "Stadt", answer: "city" }, { word: "Berg", answer: "mountain" },
+        { word: "Fluss", answer: "river" }, { word: "Strand", answer: "beach" },
+        { word: "Himmel", answer: "sky" }, { word: "Stern", answer: "star" },
+        { word: "Herz", answer: "heart" }, { word: "Hand", answer: "hand" },
+        { word: "Auge", answer: "eye" }, { word: "Nacht", answer: "night" },
+        { word: "Tag", answer: "day" }, { word: "Tür", answer: "door" },
+        { word: "Fenster", answer: "window" }, { word: "Weg", answer: "path" },
+        { word: "Licht", answer: "light" }, { word: "Schatten", answer: "shadow" },
+        { word: "Stein", answer: "stone" }, { word: "Eisen", answer: "iron" },
+        { word: "Blut", answer: "blood" }, { word: "Brot", answer: "bread" },
+        { word: "Milch", answer: "milk" }, { word: "Fisch", answer: "fish" },
+        { word: "Vogel", answer: "bird" }, { word: "Wolf", answer: "wolf" },
+      ],
+      Portuguese: [
+        { word: "gato", answer: "cat" }, { word: "cão", answer: "dog" },
+        { word: "casa", answer: "house" }, { word: "água", answer: "water" },
+        { word: "fogo", answer: "fire" }, { word: "livro", answer: "book" },
+        { word: "mesa", answer: "table" }, { word: "cadeira", answer: "chair" },
+        { word: "sol", answer: "sun" }, { word: "lua", answer: "moon" },
+        { word: "árvore", answer: "tree" }, { word: "flor", answer: "flower" },
+        { word: "tempo", answer: "time" }, { word: "amigo", answer: "friend" },
+        { word: "comida", answer: "food" }, { word: "rua", answer: "street" },
+        { word: "cidade", answer: "city" }, { word: "montanha", answer: "mountain" },
+        { word: "rio", answer: "river" }, { word: "praia", answer: "beach" },
+        { word: "céu", answer: "sky" }, { word: "estrela", answer: "star" },
+        { word: "coração", answer: "heart" }, { word: "mão", answer: "hand" },
+        { word: "olho", answer: "eye" }, { word: "noite", answer: "night" },
+        { word: "dia", answer: "day" }, { word: "porta", answer: "door" },
+        { word: "janela", answer: "window" }, { word: "caminho", answer: "path" },
+        { word: "luz", answer: "light" }, { word: "sombra", answer: "shadow" },
+        { word: "pedra", answer: "stone" }, { word: "ferro", answer: "iron" },
+        { word: "sangue", answer: "blood" }, { word: "pão", answer: "bread" },
+        { word: "leite", answer: "milk" }, { word: "peixe", answer: "fish" },
+        { word: "pássaro", answer: "bird" }, { word: "lobo", answer: "wolf" },
+      ],
+      French: [
+        { word: "chat", answer: "cat" }, { word: "chien", answer: "dog" },
+        { word: "maison", answer: "house" }, { word: "eau", answer: "water" },
+        { word: "feu", answer: "fire" }, { word: "livre", answer: "book" },
+        { word: "table", answer: "table" }, { word: "chaise", answer: "chair" },
+        { word: "soleil", answer: "sun" }, { word: "lune", answer: "moon" },
+        { word: "arbre", answer: "tree" }, { word: "fleur", answer: "flower" },
+        { word: "temps", answer: "time" }, { word: "ami", answer: "friend" },
+        { word: "nourriture", answer: "food" }, { word: "rue", answer: "street" },
+        { word: "ville", answer: "city" }, { word: "montagne", answer: "mountain" },
+        { word: "rivière", answer: "river" }, { word: "plage", answer: "beach" },
+        { word: "ciel", answer: "sky" }, { word: "étoile", answer: "star" },
+        { word: "cœur", answer: "heart" }, { word: "main", answer: "hand" },
+        { word: "œil", answer: "eye" }, { word: "nuit", answer: "night" },
+        { word: "jour", answer: "day" }, { word: "porte", answer: "door" },
+        { word: "fenêtre", answer: "window" }, { word: "chemin", answer: "path" },
+        { word: "lumière", answer: "light" }, { word: "ombre", answer: "shadow" },
+        { word: "pierre", answer: "stone" }, { word: "fer", answer: "iron" },
+        { word: "sang", answer: "blood" }, { word: "pain", answer: "bread" },
+        { word: "lait", answer: "milk" }, { word: "poisson", answer: "fish" },
+        { word: "oiseau", answer: "bird" }, { word: "loup", answer: "wolf" },
+      ],
+      Italian: [
+        { word: "gatto", answer: "cat" }, { word: "cane", answer: "dog" },
+        { word: "casa", answer: "house" }, { word: "acqua", answer: "water" },
+        { word: "fuoco", answer: "fire" }, { word: "libro", answer: "book" },
+        { word: "tavolo", answer: "table" }, { word: "sedia", answer: "chair" },
+        { word: "sole", answer: "sun" }, { word: "luna", answer: "moon" },
+        { word: "albero", answer: "tree" }, { word: "fiore", answer: "flower" },
+        { word: "tempo", answer: "time" }, { word: "amico", answer: "friend" },
+        { word: "cibo", answer: "food" }, { word: "strada", answer: "street" },
+        { word: "città", answer: "city" }, { word: "montagna", answer: "mountain" },
+        { word: "fiume", answer: "river" }, { word: "spiaggia", answer: "beach" },
+        { word: "cielo", answer: "sky" }, { word: "stella", answer: "star" },
+        { word: "cuore", answer: "heart" }, { word: "mano", answer: "hand" },
+        { word: "occhio", answer: "eye" }, { word: "notte", answer: "night" },
+        { word: "giorno", answer: "day" }, { word: "porta", answer: "door" },
+        { word: "finestra", answer: "window" }, { word: "sentiero", answer: "path" },
+        { word: "luce", answer: "light" }, { word: "ombra", answer: "shadow" },
+        { word: "pietra", answer: "stone" }, { word: "ferro", answer: "iron" },
+        { word: "sangue", answer: "blood" }, { word: "pane", answer: "bread" },
+        { word: "latte", answer: "milk" }, { word: "pesce", answer: "fish" },
+        { word: "uccello", answer: "bird" }, { word: "lupo", answer: "wolf" },
+      ],
+    };
+
+    const LANG_META = {
+      Spanish: { flag: "🇪🇸", color: "owl", btnClass: "btn-owl", bg: "bg-owl", bgHover: "hover:bg-owlDark" },
+      German: { flag: "🇩🇪", color: "coral", btnClass: "btn-coral", bg: "bg-coral", bgHover: "hover:bg-coralDark" },
+      Portuguese: { flag: "🇧🇷", color: "gold", btnClass: "btn-gold", bg: "bg-gold", bgHover: "hover:bg-goldDark" },
+      French: { flag: "🇫🇷", color: "sky", btnClass: "btn-sky", bg: "bg-sky", bgHover: "hover:bg-skyDark" },
+      Italian: { flag: "🇮🇹", color: "grape", btnClass: "btn-grape", bg: "bg-grape", bgHover: "hover:bg-grape/80" },
+    };
+
+    const TOTAL_QUESTIONS = 20;
+
+    // ─── HELPERS ───
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function generateOptions(correctAnswer, allWords) {
+      const incorrectPool = allWords
+        .filter(w => w.answer !== correctAnswer)
+        .map(w => w.answer);
+      const unique = [...new Set(incorrectPool)];
+      const distractors = shuffle(unique).slice(0, 3);
+      return shuffle([correctAnswer, ...distractors]);
+    }
+
+    // ─── BACKGROUND ORBS ───
+    function Orbs() {
+      return (
+        <>
+          <div className="orb" style={{ width: 400, height: 400, top: '-10%', left: '-10%', background: '#58CC02' }} />
+          <div className="orb" style={{ width: 350, height: 350, bottom: '-5%', right: '-8%', background: '#FF6B6B' }} />
+          <div className="orb" style={{ width: 250, height: 250, top: '40%', right: '20%', background: '#CE82FF' }} />
+          <div className="orb" style={{ width: 200, height: 200, bottom: '20%', left: '10%', background: '#1CB0F6' }} />
+        </>
+      );
+    }
+
+    // ─── CONFETTI ───
+    function Confetti({ show }) {
+      if (!show) return null;
+      const colors = ['#58CC02', '#FFC800', '#FF6B6B', '#1CB0F6', '#CE82FF', '#FF9EBC'];
+      return (
+        <div className="fixed inset-0 pointer-events-none z-50">
+          {Array.from({ length: 40 }).map((_, i) => (
+            <div
+              key={i}
+              className="absolute animate-confetti"
+              style={{
+                left: `${Math.random() * 100}%`,
+                top: `${60 + Math.random() * 40}%`,
+                width: `${8 + Math.random() * 8}px`,
+                height: `${8 + Math.random() * 8}px`,
+                background: colors[Math.floor(Math.random() * colors.length)],
+                borderRadius: Math.random() > 0.5 ? '50%' : '2px',
+                animationDelay: `${Math.random() * 0.8}s`,
+                animationDuration: `${1 + Math.random() * 1}s`,
+              }}
+            />
+          ))}
+        </div>
+      );
+    }
+
+    // ─── START SCREEN ───
+    function StartScreen({ onSelect }) {
+      const langs = Object.keys(VOCAB);
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4 relative z-10">
+          <div className="w-full max-w-lg">
+            {/* Logo */}
+            <div className="text-center mb-10 animate-slideUp">
+              <div className="inline-block relative">
+                <div className="text-7xl mb-3 animate-float">🐾</div>
+                <h1 className="font-display text-5xl sm:text-6xl font-bold text-white tracking-tight">
+                  Lingua<span className="text-owl">Paw</span>
+                </h1>
+              </div>
+              <p className="text-white/50 font-body text-lg mt-3">Pick a language. Learn 20 words. Have fun.</p>
+            </div>
+
+            {/* Language Cards */}
+            <div className="space-y-3">
+              {langs.map((lang, i) => {
+                const meta = LANG_META[lang];
+                return (
+                  <button
+                    key={lang}
+                    onClick={() => onSelect(lang)}
+                    className={`stagger-${i + 1} opacity-0 animate-slideUp w-full glass rounded-2xl p-5 flex items-center gap-4 cursor-pointer group transition-all duration-200 hover:scale-[1.02] hover:border-white/20 active:scale-[0.98]`}
+                  >
+                    <span className="text-4xl">{meta.flag}</span>
+                    <span className="font-display text-2xl font-bold text-white group-hover:text-owl transition-colors">{lang}</span>
+                    <span className="ml-auto text-white/30 group-hover:text-white/60 transition-colors text-2xl">→</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── QUIZ SCREEN ───
+    function QuizScreen({ language, onFinish, onBack }) {
+      const meta = LANG_META[language];
+      const allWords = VOCAB[language];
+
+      const [questions] = useState(() => {
+        const picked = shuffle(allWords).slice(0, TOTAL_QUESTIONS);
+        return picked.map(q => ({
+          ...q,
+          options: generateOptions(q.answer, allWords),
+        }));
+      });
+
+      const [currentIndex, setCurrentIndex] = useState(0);
+      const [score, setScore] = useState(0);
+      const [selected, setSelected] = useState(null);
+      const [revealed, setRevealed] = useState(false);
+      const [isCorrect, setIsCorrect] = useState(null);
+      const [shakeCard, setShakeCard] = useState(false);
+      const [showConfetti, setShowConfetti] = useState(false);
+
+      const current = questions[currentIndex];
+      const progress = ((currentIndex) / TOTAL_QUESTIONS) * 100;
+
+      const handleSelect = useCallback((option) => {
+        if (selected && isCorrect) return; // already answered correctly
+        if (revealed) return;
+
+        setSelected(option);
+        if (option === current.answer) {
+          setIsCorrect(true);
+          setScore(s => s + 1);
+          setShowConfetti(true);
+          setTimeout(() => setShowConfetti(false), 1500);
+          setTimeout(() => {
+            if (currentIndex < TOTAL_QUESTIONS - 1) {
+              setCurrentIndex(i => i + 1);
+              setSelected(null);
+              setIsCorrect(null);
+              setRevealed(false);
+            } else {
+              onFinish(score + 1);
+            }
+          }, 1000);
+        } else {
+          setIsCorrect(false);
+          setShakeCard(true);
+          setTimeout(() => setShakeCard(false), 500);
+        }
+      }, [selected, isCorrect, revealed, current, currentIndex, score, onFinish]);
+
+      const handleReveal = useCallback(() => {
+        setRevealed(true);
+        setSelected(null);
+        setIsCorrect(null);
+      }, []);
+
+      const handleNext = useCallback(() => {
+        if (currentIndex < TOTAL_QUESTIONS - 1) {
+          setCurrentIndex(i => i + 1);
+          setSelected(null);
+          setIsCorrect(null);
+          setRevealed(false);
+        } else {
+          onFinish(score);
+        }
+      }, [currentIndex, score, onFinish]);
+
+      const getOptionStyle = (option) => {
+        const base = "w-full text-left p-4 rounded-xl font-body font-bold text-lg transition-all duration-200 border-2 ";
+
+        if (revealed && option === current.answer) {
+          return base + "bg-green-500/20 border-green-400 text-green-300 scale-[1.02]";
+        }
+        if (selected === option && isCorrect === true) {
+          return base + "bg-green-500/20 border-green-400 text-green-300 animate-pulse";
+        }
+        if (selected === option && isCorrect === false) {
+          return base + "bg-red-500/20 border-red-400 text-red-300";
+        }
+        return base + "glass border-white/10 text-white/90 hover:border-white/30 hover:bg-white/5 active:scale-[0.97] cursor-pointer";
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col items-center p-4 relative z-10">
+          <Confetti show={showConfetti} />
+
+          {/* Top Bar */}
+          <div className="w-full max-w-lg mt-4 mb-6">
+            <div className="flex items-center gap-3 mb-4">
+              <button onClick={onBack} className="text-white/40 hover:text-white transition text-2xl">✕</button>
+              {/* Progress Bar */}
+              <div className="flex-1 h-4 bg-white/10 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ease-out ${meta.bg}`}
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+              <span className="text-white/60 font-display text-sm font-bold min-w-[40px] text-right">
+                {currentIndex + 1}/{TOTAL_QUESTIONS}
+              </span>
+            </div>
+            {/* Score */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">{meta.flag}</span>
+                <span className="font-display text-white/60 font-bold">{language}</span>
+              </div>
+              <div className="flex items-center gap-1 glass px-3 py-1 rounded-full">
+                <span className="text-gold text-lg">⭐</span>
+                <span className="font-display font-bold text-white">{score}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Question Card */}
+          <div className={`w-full max-w-lg ${shakeCard ? 'animate-shake' : ''}`}>
+            <div className="glass rounded-3xl p-8 mb-6 text-center animate-popIn">
+              <p className="text-white/40 font-body text-sm mb-2 uppercase tracking-widest">Translate this word</p>
+              <h2 className="font-display text-5xl sm:text-6xl font-bold text-white mb-1">{current.word}</h2>
+            </div>
+
+            {/* Options */}
+            <div className="space-y-3">
+              {current.options.map((option, i) => (
+                <button
+                  key={`${currentIndex}-${option}`}
+                  onClick={() => handleSelect(option)}
+                  className={`${getOptionStyle(option)} stagger-${i + 1} opacity-0 animate-slideUp`}
+                  disabled={(selected && isCorrect) || revealed}
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-sm font-bold text-white/50">
+                      {i + 1}
+                    </span>
+                    {option}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="mt-6 flex gap-3">
+              {isCorrect === false && !revealed && (
+                <button
+                  onClick={handleReveal}
+                  className="flex-1 btn-3d btn-coral bg-coral text-white font-display font-bold text-lg py-3 rounded-xl hover:brightness-110 transition animate-slideUp"
+                >
+                  Reveal Answer
+                </button>
+              )}
+              {revealed && (
+                <button
+                  onClick={handleNext}
+                  className={`flex-1 btn-3d ${meta.btnClass} ${meta.bg} text-white font-display font-bold text-lg py-3 rounded-xl hover:brightness-110 transition animate-slideUp`}
+                >
+                  {currentIndex < TOTAL_QUESTIONS - 1 ? "Next Word →" : "See Results →"}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── RESULTS SCREEN ───
+    function ResultsScreen({ score, language, onPlayAgain }) {
+      const pct = Math.round((score / TOTAL_QUESTIONS) * 100);
+      const meta = LANG_META[language];
+
+      let emoji, message;
+      if (pct === 100) { emoji = "🏆"; message = "Perfect! You're a genius!"; }
+      else if (pct >= 80) { emoji = "🌟"; message = "Amazing! Almost perfect!"; }
+      else if (pct >= 60) { emoji = "💪"; message = "Great job! Keep it up!"; }
+      else if (pct >= 40) { emoji = "📚"; message = "Good effort! Practice more!"; }
+      else { emoji = "🌱"; message = "Keep learning! You'll get there!"; }
+
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4 relative z-10">
+          <Confetti show={pct >= 80} />
+          <div className="w-full max-w-md text-center">
+            <div className="animate-bounceIn">
+              <div className="text-8xl mb-4">{emoji}</div>
+            </div>
+            <h2 className="font-display text-4xl sm:text-5xl font-bold text-white mb-2 animate-slideUp">
+              Quiz Complete!
+            </h2>
+            <p className="text-white/50 font-body text-lg mb-8 animate-slideUp stagger-1 opacity-0">
+              {meta.flag} {language} — {message}
+            </p>
+
+            {/* Score Ring */}
+            <div className="animate-slideUp stagger-2 opacity-0 glass rounded-3xl p-8 mb-8 inline-block">
+              <div className="relative w-40 h-40 mx-auto mb-4">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="10" />
+                  <circle
+                    cx="60" cy="60" r="52" fill="none"
+                    stroke={pct >= 60 ? '#58CC02' : pct >= 40 ? '#FFC800' : '#FF6B6B'}
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    strokeDasharray={`${(pct / 100) * 326.7} 326.7`}
+                    style={{ transition: 'stroke-dasharray 1.5s ease-out' }}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="font-display text-4xl font-bold text-white">{pct}%</span>
+                  <span className="text-white/40 text-sm font-body">{score}/{TOTAL_QUESTIONS}</span>
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={onPlayAgain}
+              className={`animate-slideUp stagger-3 opacity-0 btn-3d ${meta.btnClass} ${meta.bg} text-white font-display font-bold text-xl px-10 py-4 rounded-2xl hover:brightness-110 transition`}
+            >
+              🔄 Play Again
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── APP ───
+    function App() {
+      const [screen, setScreen] = useState("start"); // start | quiz | results
+      const [language, setLanguage] = useState(null);
+      const [finalScore, setFinalScore] = useState(0);
+
+      const handleSelectLang = (lang) => {
+        setLanguage(lang);
+        setScreen("quiz");
+      };
+
+      const handleFinish = (score) => {
+        setFinalScore(score);
+        setScreen("results");
+      };
+
+      const handlePlayAgain = () => {
+        setScreen("start");
+        setLanguage(null);
+        setFinalScore(0);
+      };
+
+      return (
+        <>
+          <Orbs />
+          {screen === "start" && <StartScreen onSelect={handleSelectLang} />}
+          {screen === "quiz" && (
+            <QuizScreen
+              language={language}
+              onFinish={handleFinish}
+              onBack={handlePlayAgain}
+            />
+          )}
+          {screen === "results" && (
+            <ResultsScreen
+              score={finalScore}
+              language={language}
+              onPlayAgain={handlePlayAgain}
+            />
+          )}
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
